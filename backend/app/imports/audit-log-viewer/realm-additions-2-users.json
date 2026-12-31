@@ -1,0 +1,41 @@
+{
+  "ifResourceExists": "SKIP",
+  "users": [
+    {
+      "username": "auditor",
+      "email": "auditor@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Aad",
+      "lastName": "Auditor",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "auditor",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ROLE_AUDITLOG_VIEW"
+      ]
+    },
+    {
+      "username": "auditbeheerder",
+      "email": "auditbeheerder@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Bea",
+      "lastName": "Beheerder",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "auditbeheerder",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ROLE_AUDITLOG_ADMIN"
+      ]
+    }
+  ]
+}

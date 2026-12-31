@@ -1,4 +1,4 @@
-rootProject.name = "gzac-plugin-template"
+rootProject.name = "audit-plugin"
 include(
     "backend",
     "backend:app",

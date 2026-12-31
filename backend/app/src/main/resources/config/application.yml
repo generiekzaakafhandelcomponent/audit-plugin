@@ -1,6 +1,6 @@
 spring:
   application:
-    name: gzac-plugin-template
+    name: audit-plugin-example
   profiles:
     active: dev
   jackson:

@@ -169,3 +169,8 @@ frontend/package-lock.json
 .kotlin
 .idea
 migration
+
+######################
+# Local Claude notes (not committed)
+######################
+.claude/audit-logging/

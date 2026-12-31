@@ -1,0 +1,70 @@
+# Local bridge: audit events from the Valtimo outbox (RabbitMQ) to the audit log viewer's OpenTelemetry Collector
+# (OTLP/HTTP JSON). Redpanda Connect acknowledges a RabbitMQ message only after the collector accepted it, so a
+# collector that is down leaves the events in the queue (at least once; the viewer deduplicates on event_id).
+#
+# Mapping: the CloudEvent `id` becomes `event_id`; the outbox envelope's `userId`, `roles` and `resultId` become
+# `actor`, `roles` and `request_id`; the plugin's event (`data.result`) supplies all other fields. Other outbox
+# events (document.viewed, ...) are acknowledged and dropped.
+
+input:
+  amqp_0_9:
+    urls: ["${AMQP_URL:amqp://guest:guest@host.docker.internal:5672/}"]
+    queue: ${AMQP_QUEUE:valtimo-audit}
+    consumer_tag: audit-bridge
+    prefetch_count: 50
+
+pipeline:
+  processors:
+    - log:
+        level: DEBUG
+        message: 'received type=${! content().string().parse_json().type.or("?") } id=${! content().string().parse_json().id.or("?") }'
+    - mapping: |
+        let ce = content().string().parse_json()
+        let data = if $ce.data.type() == "string" { $ce.data.parse_json() } else { $ce.data }
+        root = if $ce.type != "com.ritense.valtimo.request.processed" { deleted() } else {
+          $data.result.assign({
+            "event_id": $ce.id,
+            "schema_version": "1",
+            "actor": $data.userId,
+            "roles": $data.roles,
+            "request_id": $data.resultId,
+          })
+        }
+    - log:
+        level: INFO
+        message: '${! json("action") } ${! json("result") } actor=${! json("actor") } event_id=${! json("event_id") }'
+    - mapping: |
+        root.resourceLogs = [{
+          "resource": {"attributes": [{"key": "service.name", "value": {"stringValue": "gzac"}}]},
+          "scopeLogs": [{
+            "scope": {"name": "audit-plugin"},
+            "logRecords": [{
+              "timeUnixNano": this.time.ts_unix_nano().string(),
+              "observedTimeUnixNano": now().ts_unix_nano().string(),
+              "severityNumber": 9,
+              "severityText": "INFO",
+              "body": {"stringValue": this.format_json(indent: "", no_indent: true).string()},
+              "attributes": [
+                {"key": "event_id", "value": {"stringValue": this.event_id}},
+                {"key": "audit.action", "value": {"stringValue": this.action}},
+                {"key": "audit.result", "value": {"stringValue": this.result}},
+                {"key": "audit.request_id", "value": {"stringValue": this.request_id.or("")}},
+              ],
+            }],
+          }],
+        }]
+
+output:
+  http_client:
+    url: ${OTLP_LOGS_URL:http://host.docker.internal:4318/v1/logs}
+    verb: POST
+    headers:
+      Content-Type: application/json
+    max_in_flight: 1
+    retry_period: 1s
+    max_retry_backoff: 30s
+    retries: 5
+
+logger:
+  level: ${LOG_LEVEL:INFO}
+  format: logfmt

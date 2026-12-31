@@ -1,16 +1,27 @@
 spring:
+  application:
+    name: audit-plugin-test
   main:
     allow-bean-definition-overriding: true
   datasource:
     type: com.zaxxer.hikari.HikariDataSource
-    url: jdbc:postgresql://localhost:54342/sample-plugin-test
+    url: jdbc:postgresql://localhost:54342/audit-plugin-test
     username: test-user
     password: password
     driver-class-name: org.postgresql.Driver
+    hikari:
+      auto-commit: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://localhost:1/certs
   liquibase:
     enabled: false
   jpa:
-    show_sql: true
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    database: postgresql
+    show_sql: false
     open-in-view: false
     properties:
       hibernate:
@@ -19,16 +30,52 @@ spring:
         cache:
           use_second_level_cache: false
           use_query_cache: false
-        format_sql: true
         jdbc:
           time_zone: UTC
         connection:
-          provider_disables_autocommit: false
+          provider_disables_autocommit: true
     hibernate:
       ddl-auto: none
-spring-actuator:
-  username: admin
-  password: password
+
 valtimo:
+  database: postgres
+  app:
+    scheme: http
+    hostname: localhost
   plugin:
     encryption-secret: "abcdefghijklmnop"
+  outbox:
+    enabled: true
+    publisher:
+      polling:
+        rate: PT1H
+  annotation-scan:
+    accepted-packages:
+      - com.ritense
+  changelog:
+    pbac:
+      clear-tables: false
+    case-tabs:
+      clear-tables: false
+    case-widget-tab:
+      clear-tables: false
+
+spring-actuator:
+  username: test
+  password: test
+
+audit:
+  record:
+    retention: 365
+
+operaton:
+  bpm:
+    history-level: AUDIT
+    history-level-default: AUDIT
+    admin-user:
+      id: Admin
+      password: admin
+      first-name: Admin account
+    generic-properties:
+      properties:
+        enforceHistoryTimeToLive: false

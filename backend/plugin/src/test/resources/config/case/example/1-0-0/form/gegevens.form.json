@@ -1,0 +1,13 @@
+{
+    "display": "form",
+    "components": [
+        {
+            "key": "name",
+            "type": "textfield",
+            "input": true,
+            "label": "Name",
+            "disabled": true,
+            "tableView": true
+        }
+    ]
+}

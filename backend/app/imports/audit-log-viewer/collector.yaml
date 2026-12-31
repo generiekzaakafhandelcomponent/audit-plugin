@@ -1,0 +1,41 @@
+# Gemeente snippet: audit records from the application to the viewer, persistent queue, no batch processor.
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+  file_storage/queue:
+    directory: /var/lib/otelcol/queue
+    create_directory: true
+    fsync: true
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+exporters:
+  otlphttp/auditstore:
+    logs_endpoint: ${env:AUDITSTORE_URL}
+    encoding: json
+    compression: gzip
+    headers:
+      Authorization: "Bearer ${env:AUDITLOG_INGEST_TOKEN}"
+    retry_on_failure:
+      enabled: true
+      initial_interval: 1s
+      max_interval: 30s
+      max_elapsed_time: 0
+    sending_queue:
+      enabled: true
+      storage: file_storage/queue
+      queue_size: 100000
+
+service:
+  extensions: [health_check, file_storage/queue]
+  pipelines:
+    logs:
+      receivers: [otlp]
+      processors: []
+      exporters: [otlphttp/auditstore]

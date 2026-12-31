@@ -1,0 +1,96 @@
+# Case inspection (admin, management API). Run before 06-tasks.http: the variable requests need a running process.
+# Needs: 01-start-case.http.
+# Fires: inspectie.geopend, inspectie.tab.geopend, inspectie.onderdeel.bekeken, inspectie.document.gewijzigd,
+#        inspectie.variabele.toegevoegd / .gewijzigd / .verwijderd, inspectie.logs.gezocht.
+
+### Token: admin
+POST {{keycloakUrl}}/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id={{clientId}}&username=admin&password=admin
+
+> {%
+    client.global.set("adminToken", response.body.access_token);
+%}
+
+### Open the inspection: document-of-metadata (inspectie.geopend; a repeat within 30 minutes is inspectie.tab.geopend)
+GET {{baseUrl}}/management/v1/case/{{documentId}}
+Authorization: Bearer {{adminToken}}
+
+### Tab processen (inspectie.tab.geopend)
+GET {{baseUrl}}/management/v1/case/{{documentId}}/processes
+Authorization: Bearer {{adminToken}}
+
+### Process XML: onderdeel procesinstantie (inspectie.onderdeel.bekeken)
+GET {{baseUrl}}/management/v1/case/{{documentId}}/process-instance/{{processInstanceId}}/xml
+Authorization: Bearer {{adminToken}}
+
+### Tab bouwblokken (inspectie.tab.geopend)
+GET {{baseUrl}}/management/v1/case/{{documentId}}/building-blocks
+Authorization: Bearer {{adminToken}}
+
+### Tab zgw (inspectie.tab.geopend)
+GET {{baseUrl}}/management/v1/case/{{documentId}}/zgw
+Authorization: Bearer {{adminToken}}
+
+### Zaakdetails: onderdeel zgw-sectie (inspectie.onderdeel.bekeken)
+GET {{baseUrl}}/management/v1/case/{{documentId}}/zgw/zaakdetails
+Authorization: Bearer {{adminToken}}
+
+### Zaakdetails object: onderdeel zgw-sectie (inspectie.onderdeel.bekeken)
+GET {{baseUrl}}/management/v1/case/{{documentId}}/zgw/zaakdetails/object
+Authorization: Bearer {{adminToken}}
+
+### Resolve a zaakobject: onderdeel zgw-sectie (inspectie.onderdeel.bekeken)
+# Without a zaakobject to resolve this returns 400; the event is still sent, marked as failed.
+GET {{baseUrl}}/management/v1/case/{{documentId}}/zgw/zaakobject/resolve
+Authorization: Bearer {{adminToken}}
+
+### Edit the document: versie + gewijzigde_paden (inspectie.document.gewijzigd)
+PUT {{baseUrl}}/management/v1/case/{{documentId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "documentId": "{{documentId}}",
+  "content": {
+    "name": "Audit HTTP request (gewijzigd)",
+    "status": "in behandeling"
+  }
+}
+
+### Add a process variable (inspectie.variabele.toegevoegd)
+POST {{baseUrl}}/management/v1/case/{{documentId}}/process-instance/{{processInstanceId}}/variables
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "auditTest",
+  "type": "STRING",
+  "value": "a"
+}
+
+### Change the process variable (inspectie.variabele.gewijzigd)
+PUT {{baseUrl}}/management/v1/case/{{documentId}}/process-instance/{{processInstanceId}}/variables/auditTest
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "auditTest",
+  "type": "STRING",
+  "value": "b"
+}
+
+### Delete the process variable (inspectie.variabele.verwijderd)
+DELETE {{baseUrl}}/management/v1/case/{{documentId}}/process-instance/{{processInstanceId}}/variables/auditTest
+Authorization: Bearer {{adminToken}}
+
+### Search the case logs: niveau in plain text, the search text masked (inspectie.logs.gezocht)
+POST {{baseUrl}}/management/v1/case/{{documentId}}/logs?page=0&size=10
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "level": "ERROR",
+  "likeFormattedMessage": "BSN 123456782"
+}

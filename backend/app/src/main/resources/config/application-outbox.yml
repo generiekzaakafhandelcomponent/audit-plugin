@@ -1,0 +1,24 @@
+# Profile `outbox`: send outbox events (including the audit events) to RabbitMQ.
+# The exchange must exist and have at least one bound queue: the publisher requires routed delivery.
+# With the outbox enabled, Valtimo's local listener for live updates (SSE) is switched off.
+spring:
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:localhost}
+    port: ${SPRING_RABBITMQ_PORT:5672}
+    username: ${SPRING_RABBITMQ_USERNAME:guest}
+    password: ${SPRING_RABBITMQ_PASSWORD:guest}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+
+valtimo:
+  outbox:
+    enabled: true
+    publisher:
+      cloudevent-source: "com.ritense.audit-plugin.example"
+      rabbitmq:
+        exchange: ${VALTIMO_OUTBOX_PUBLISHER_RABBITMQ_EXCHANGE:valtimo-events}
+        delivery-timeout: "PT1S"
+      polling:
+        rate: "PT2S"
