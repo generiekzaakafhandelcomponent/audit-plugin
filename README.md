@@ -1,11 +1,11 @@
 # Audit plugin
 
-GZAC plugin that records what users do in GZAC (opening cases, completing tasks, changing assignments, case
-inspection, ...) as audit events.
+GZAC-plugin die vastlegt wat gebruikers in GZAC doen (dossiers openen, taken afronden, toewijzingen wijzigen,
+dossierinspectie, ...) als audit-events.
 
-## Documentation
+## Documentatie
 
-- [User guide](documentation/plugin.md) — turning the plugin on, and what is recorded
+- [Gebruikershandleiding](documentation/plugin.md) — de plugin aanzetten, en wat er wordt vastgelegd
 - [Release notes](documentation/release-notes.md)
 
 ## Contact
