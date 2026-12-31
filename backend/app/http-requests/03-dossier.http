@@ -1,0 +1,78 @@
+# The case page: open the case, its tabs, notes and documents.
+# Needs: 01-start-case.http.
+# Fires: dossier.geopend, tab.geopend, notitie.toegevoegd, document.geopend, api.gewijzigd.
+
+### Token: admin
+POST {{keycloakUrl}}/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id={{clientId}}&username=admin&password=admin
+
+> {%
+    client.global.set("adminToken", response.body.access_token);
+%}
+
+### Open the case (dossier.geopend)
+GET {{baseUrl}}/v1/document/{{documentId}}/tab
+Authorization: Bearer {{adminToken}}
+
+### Widget tab "summary" (tab.geopend)
+GET {{baseUrl}}/v1/document/{{documentId}}/widget-tab/summary
+Authorization: Bearer {{adminToken}}
+
+### Formio tab "gegevens" (tab.geopend)
+GET {{baseUrl}}/v1/process-link/form-definition/gegevens?documentId={{documentId}}
+Authorization: Bearer {{adminToken}}
+
+### Standard tab "audit" (tab.geopend)
+GET {{baseUrl}}/v1/process-document/instance/document/{{documentId}}/audit?page=0
+Authorization: Bearer {{adminToken}}
+
+### Standard tab "notes" (tab.geopend)
+GET {{baseUrl}}/v1/document/{{documentId}}/note?page=0&size=10
+Authorization: Bearer {{adminToken}}
+
+### Timers of the process (tab.geopend)
+GET {{baseUrl}}/v1/process-document/case/{{documentId}}/process-instance/{{processInstanceId}}/timers
+Authorization: Bearer {{adminToken}}
+
+### Documents tab (tab.geopend)
+# The example case has no zaak: 500, the event is still sent, marked as failed.
+GET {{baseUrl}}/v2/zaken-api/document/{{documentId}}/files
+Authorization: Bearer {{adminToken}}
+
+### Add a note (notitie.toegevoegd)
+POST {{baseUrl}}/v1/document/{{documentId}}/note
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "content": "Notitie uit de HTTP requests"
+}
+
+> {%
+    client.global.set("noteId", response.body.id);
+%}
+
+### Edit the note: not a recognised action (api.gewijzigd)
+PUT {{baseUrl}}/v1/note/{{noteId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "content": "Notitie uit de HTTP requests (gewijzigd)"
+}
+
+### Document preview (document.geopend)
+# No zaak and no such document: fails, the event is still sent without document_bestandsnaam.
+GET {{baseUrl}}/v1/documenten-api-preview/{{documentenApiPluginId}}/preview/{{documentId}}/{{$uuid}}
+Authorization: Bearer {{adminToken}}
+
+### Document download from the case (document.geopend)
+GET {{baseUrl}}/v1/zaken-api/{{documentenApiPluginId}}/case-document/{{documentId}}/files/{{$uuid}}/download
+Authorization: Bearer {{adminToken}}
+
+### Document download without a case: no object in the event (document.geopend)
+# Returns 403 for a document that does not exist; the event is still sent, marked as failed.
+GET {{baseUrl}}/v1/documenten-api/{{documentenApiPluginId}}/files/{{$uuid}}/download
+Authorization: Bearer {{adminToken}}

@@ -1,0 +1,32 @@
+{
+    "display": "form",
+    "components": [
+        {
+            "key": "pv.besluit",
+            "type": "radio",
+            "input": true,
+            "label": "Besluit",
+            "values": [
+                {"label": "Toekennen", "value": "toekennen"},
+                {"label": "Afwijzen", "value": "afwijzen"}
+            ],
+            "validate": {"required": true},
+            "tableView": false
+        },
+        {
+            "key": "pv.toelichting",
+            "type": "textarea",
+            "input": true,
+            "label": "Toelichting",
+            "tableView": true
+        },
+        {
+            "key": "submit",
+            "type": "button",
+            "input": true,
+            "label": "Afronden",
+            "tableView": false,
+            "disableOnInvalid": true
+        }
+    ]
+}

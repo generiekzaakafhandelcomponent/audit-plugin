@@ -14,12 +14,7 @@
  * limitations under the License.
  */
 
-/*
- * Public API Surface of sample-plugin
- */
-
-export * from "./lib/plugins/sample-plugin/models";
-export * from "./lib/plugins/sample-plugin/sample-plugin-module";
-export * from "./lib/plugins/sample-plugin/sample-plugin.specification";
-export * from "./lib/plugins/sample-plugin/components/sample-plugin-configuration/sample-plugin-configuration.component";
-export * from "./lib/plugins/sample-plugin/components/sample-action-configuration/sample-action-configuration.component";
+export * from './lib/plugins/audit-plugin/models';
+export * from './lib/plugins/audit-plugin/audit-plugin.module';
+export * from './lib/plugins/audit-plugin/audit-plugin.specification';
+export * from './lib/plugins/audit-plugin/components/audit-plugin-configuration/audit-plugin-configuration.component';

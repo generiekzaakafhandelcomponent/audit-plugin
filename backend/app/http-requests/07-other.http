@@ -1,0 +1,52 @@
+# Application logs, unrecognised requests, another actor and denied requests.
+# Needs: 01-start-case.http.
+# Fires: applicatielog.gezocht, api.geraadpleegd, dossier.geopend by user, and denied (403) inspection events.
+
+### Token: admin
+POST {{keycloakUrl}}/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id={{clientId}}&username=admin&password=admin
+
+> {%
+    client.global.set("adminToken", response.body.access_token);
+%}
+
+### Token: user (James Vance, ROLE_USER)
+POST {{keycloakUrl}}/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id={{clientId}}&username=user&password=user
+
+> {%
+    client.global.set("userToken", response.body.access_token);
+%}
+
+### Admin Logging screen: GZAC's application logs (applicatielog.gezocht)
+POST {{baseUrl}}/management/v1/logging?page=0&size=10
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "level": "INFO",
+  "likeFormattedMessage": "zoektekst"
+}
+
+### Not a recognised action: generic fields only (api.geraadpleegd)
+GET {{baseUrl}}/v1/plugin/configuration
+Authorization: Bearer {{adminToken}}
+
+### Another actor: user opens the case, allowed by ROLE_USER's document permissions (dossier.geopend)
+GET {{baseUrl}}/v1/document/{{documentId}}/tab
+Authorization: Bearer {{userToken}}
+
+### Denied: user opens the inspection (inspectie.geopend, denied)
+GET {{baseUrl}}/management/v1/case/{{documentId}}
+Authorization: Bearer {{userToken}}
+
+### Denied: user searches the case logs (inspectie.logs.gezocht, denied)
+POST {{baseUrl}}/management/v1/case/{{documentId}}/logs?page=0&size=10
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{}

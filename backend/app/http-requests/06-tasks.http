@@ -1,0 +1,115 @@
+# Tasks: open, assign and complete both user tasks. Completing the second task ends the process.
+# Needs: 01-start-case.http.
+# Fires: taak.geopend, taak.toewijzing.gewijzigd, taak.afgerond (with uitkomst), taaklijst.bekeken (lookups).
+
+### Token: admin
+POST {{keycloakUrl}}/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id={{clientId}}&username=admin&password=admin
+
+> {%
+    client.global.set("adminToken", response.body.access_token);
+%}
+
+### Find task 1, "Beoordelen aanvraag" (taaklijst.bekeken)
+POST {{baseUrl}}/v3/task?page=0&size=100&filter=ALL
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{}
+
+> {%
+    const documentId = client.global.get("documentId");
+    const task = response.body.content.find(t => t.businessKey === documentId && t.taskDefinitionKey === "beoordelen-aanvraag");
+    client.test("task 1 found", () => client.assert(task, "no open task beoordelen-aanvraag for " + documentId));
+    client.global.set("task1Id", task.id);
+%}
+
+### Assign task 1 to a colleague, developer (taak.toewijzing.gewijzigd)
+POST {{baseUrl}}/v1/task/{{task1Id}}/assign
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "assignee": "{{developerUserId}}"
+}
+
+### Admin opens the colleague's task: toegewezen_aan = developer (taak.geopend)
+GET {{baseUrl}}/v2/process-link/task/{{task1Id}}
+Authorization: Bearer {{adminToken}}
+
+> {%
+    client.global.set("task1ProcessLinkId", response.body.processLinkId);
+%}
+
+### Task view model (taak.geopend)
+# Only for view-model forms; 404 for the example's formio forms, the event is still sent, marked as failed.
+GET {{baseUrl}}/v1/form/view-model/user-task?taskInstanceId={{task1Id}}
+Authorization: Bearer {{adminToken}}
+
+### Intermediate save of the task: 404 means "no draft yet" and counts as success (taak.geopend)
+GET {{baseUrl}}/v1/form/intermediate/submission?taskInstanceId={{task1Id}}
+Authorization: Bearer {{adminToken}}
+
+### Unassign task 1 (taak.toewijzing.gewijzigd)
+POST {{baseUrl}}/v1/task/{{task1Id}}/unassign
+Authorization: Bearer {{adminToken}}
+
+### Claim task 1 as admin (taak.toewijzing.gewijzigd)
+POST {{baseUrl}}/v1/task/{{task1Id}}/assign
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "assignee": "{{adminUserId}}"
+}
+
+### Complete task 1 with the form: uitkomst {Besluit: Toekennen}, the free text is left out (taak.afgerond)
+POST {{baseUrl}}/v1/process-link/{{task1ProcessLinkId}}/form/submission?documentId={{documentId}}&taskInstanceId={{task1Id}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "pv": {
+    "besluit": "toekennen",
+    "toelichting": "Vrije tekst die niet in het log mag"
+  }
+}
+
+### Find task 2, "Controleren besluit" (taaklijst.bekeken)
+POST {{baseUrl}}/v3/task?page=0&size=100&filter=ALL
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{}
+
+> {%
+    const documentId = client.global.get("documentId");
+    const task = response.body.content.find(t => t.businessKey === documentId && t.taskDefinitionKey === "controleren-besluit");
+    client.test("task 2 found", () => client.assert(task, "no open task controleren-besluit for " + documentId));
+    client.global.set("task2Id", task.id);
+%}
+
+### Batch-assign task 2 to admin: taken + aantal (taak.toewijzing.gewijzigd)
+POST {{baseUrl}}/v1/task/assign/batch-assign
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "assignee": "{{adminUserId}}",
+  "tasksIds": ["{{task2Id}}"]
+}
+
+### Open task 2: task name from a BPMN expression (taak.geopend)
+GET {{baseUrl}}/v2/process-link/task/{{task2Id}}
+Authorization: Bearer {{adminToken}}
+
+### Complete task 2 without a form (taak.afgerond)
+POST {{baseUrl}}/v1/task/{{task2Id}}/complete
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "variables": {}
+}

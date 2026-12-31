@@ -6,6 +6,12 @@
         "contentKey": "-"
     },
     {
+        "key": "gegevens",
+        "name": "Gegevens",
+        "type": "formio",
+        "contentKey": "gegevens"
+    },
+    {
         "name": "Progress",
         "key": "progress",
         "type": "standard",
@@ -16,5 +22,11 @@
         "key": "audit",
         "type": "standard",
         "contentKey": "audit"
+    },
+    {
+        "name": "Notes",
+        "key": "notes",
+        "type": "standard",
+        "contentKey": "notes"
     }
 ]

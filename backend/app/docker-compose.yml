@@ -71,6 +71,117 @@ services:
         rabbitmq-server
       "
 
+  # Audit log viewer, for testing: outbox queue -> audit-bridge -> OpenTelemetry Collector -> audit-log-viewer.
+  # Start with: docker compose -p gzac-docker-compose --profile audit-viewer up -d
+  # Then open http://localhost:8097 and log in as auditor/auditor (or auditbeheerder/auditbeheerder).
+
+  # Audit events from the outbox queue to the collector (OTLP/HTTP JSON).
+  audit-bridge:
+    image: docker.redpanda.com/redpandadata/connect:4
+    container_name: plugin-docker-compose-audit-bridge
+    profiles:
+      - audit-viewer
+    command: ["run", "/connect.yaml"]
+    environment:
+      AMQP_URL: amqp://guest:guest@plugin-rabbitmq:5672/
+      AMQP_QUEUE: valtimo-audit
+      OTLP_LOGS_URL: ${OTLP_LOGS_URL:-http://audit-otel-collector:4318/v1/logs}
+      LOG_LEVEL: ${AUDIT_BRIDGE_LOG_LEVEL:-INFO}
+    volumes:
+      - ./imports/audit-bridge/connect.yaml:/connect.yaml:ro
+    depends_on:
+      - plugin-rabbitmq
+      - audit-otel-collector
+    restart: unless-stopped
+
+  # The gemeente's collector: persistent queue, forwards to the viewer with the ingest token.
+  audit-otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.166.0
+    container_name: plugin-docker-compose-audit-otel-collector
+    profiles:
+      - audit-viewer
+    user: "0"
+    command: ["--config=/etc/otelcol/collector.yaml"]
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+      - "13133:13133"
+    environment:
+      AUDITSTORE_URL: http://audit-log-viewer:8097/v1/logs
+      AUDITLOG_INGEST_TOKEN: dev-ingest-token
+    volumes:
+      - ./imports/audit-log-viewer/collector.yaml:/etc/otelcol/collector.yaml:ro
+      - audit-otel-queue:/var/lib/otelcol/queue
+    restart: unless-stopped
+
+  audit-log-viewer:
+    image: ${AUDIT_LOG_VIEWER_IMAGE:-ghcr.io/klaas-ritense/audit-log-viewer:0.2.0}
+    container_name: plugin-docker-compose-audit-log-viewer
+    profiles:
+      - audit-viewer
+    ports:
+      - "8097:8097"
+      - "127.0.0.1:8098:8098"
+    environment:
+      # Profile `local`: development secrets (OIDC client secret, ingest token dev-ingest-token, DB passwords).
+      SPRING_PROFILES_ACTIVE: local
+      SPRING_DATASOURCE_URL: jdbc:postgresql://audit-log-viewer-database:5432/auditlog
+      MANAGEMENT_SERVER_ADDRESS: 0.0.0.0
+      # Keycloak on two addresses: the browser's (login/logout redirects, and the issuer in the tokens) and the
+      # viewer's own on this network (token exchange, signing keys). Keycloak is not needed at startup.
+      AUDITLOG_OIDC_PUBLIC_URL: http://localhost:8081/auth/realms/valtimo
+      AUDITLOG_OIDC_INTERNAL_URL: http://plugin-keycloak:8080/auth/realms/valtimo
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://127.0.0.1:8098/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    depends_on:
+      audit-log-viewer-database:
+        condition: service_healthy
+      audit-log-viewer-keycloak-setup:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Adds the client audit-log-viewer, the roles ROLE_AUDITLOG_VIEW/ROLE_AUDITLOG_ADMIN and the users auditor and
+  # auditbeheerder to the valtimo realm. Idempotent (existing resources are skipped).
+  audit-log-viewer-keycloak-setup:
+    image: quay.io/keycloak/keycloak:26.2.2
+    container_name: plugin-docker-compose-audit-log-viewer-keycloak-setup
+    profiles:
+      - audit-viewer
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -e
+        kcadm=/opt/keycloak/bin/kcadm.sh
+        until $$kcadm config credentials --server http://plugin-keycloak:8080/auth --realm master --user admin --password admin; do sleep 3; done
+        $$kcadm create partialImport -r valtimo -o -f /imports/realm-additions-1-roles-clients.json
+        $$kcadm create partialImport -r valtimo -o -f /imports/realm-additions-2-users.json
+    volumes:
+      - ./imports/audit-log-viewer:/imports:ro
+    depends_on:
+      plugin-keycloak:
+        condition: service_healthy
+
+  audit-log-viewer-database:
+    image: postgres:17.4
+    container_name: plugin-docker-compose-audit-log-viewer-database
+    profiles:
+      - audit-viewer
+    ports:
+      - "54330:5432"
+    environment:
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - audit-log-viewer-database-data:/var/lib/postgresql/data
+      - ./imports/audit-log-viewer/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d auditlog"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   # ZGW
 
   openzaak:
@@ -520,3 +631,5 @@ services:
 
 volumes:
   plugin-database-data:
+  audit-otel-queue:
+  audit-log-viewer-database-data:

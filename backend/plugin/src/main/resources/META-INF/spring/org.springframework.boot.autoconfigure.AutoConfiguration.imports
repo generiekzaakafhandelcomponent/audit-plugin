@@ -1,1 +1,4 @@
-com.ritense.valtimoplugins.sampleplugin.autoconfiguration.SampleAutoConfiguration
+com.ritense.valtimoplugins.audit.autoconfiguration.AuditAutoConfiguration
+com.ritense.valtimoplugins.audit.autoconfiguration.AuditContractConfiguration
+com.ritense.valtimoplugins.audit.autoconfiguration.AuditMetricsConfiguration
+com.ritense.valtimoplugins.audit.autoconfiguration.AuditActivityConfiguration

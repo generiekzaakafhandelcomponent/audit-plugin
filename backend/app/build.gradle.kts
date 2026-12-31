@@ -9,6 +9,9 @@ dependencies {
     implementation("com.ritense.valtimo:valtimo-dependencies:$valtimoVersion")
     implementation("com.ritense.valtimo:valtimo-gzac-dependencies:$valtimoVersion")
     implementation("com.ritense.valtimo:local-mail:$valtimoVersion")
+    // Outbox to RabbitMQ, used with the `outbox` profile
+    implementation("com.ritense.valtimo:outbox-rabbitmq:$valtimoVersion")
+    implementation("org.springframework.boot:spring-boot-starter-amqp")
 
     implementation("org.springframework.boot:spring-boot-starter-web")
     implementation("org.postgresql:postgresql")

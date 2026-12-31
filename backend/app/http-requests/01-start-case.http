@@ -1,0 +1,69 @@
+# Setup: start a new example case and store its ids for the other files.
+# Run this file first; the other files read the global variables it sets.
+# Fires: formulier.ingediend (start form), api.geraadpleegd (lookups), taaklijst.bekeken (task lookup).
+
+### Token: admin
+POST {{keycloakUrl}}/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id={{clientId}}&username=admin&password=admin
+
+> {%
+    client.global.set("adminToken", response.body.access_token);
+%}
+
+### Process definition of the example case (api.geraadpleegd)
+GET {{baseUrl}}/v1/process/definition
+Authorization: Bearer {{adminToken}}
+
+> {%
+    const definition = response.body.find(d => d.key === "example-process");
+    client.global.set("processDefinitionId", definition.id);
+%}
+
+### Process link of the start form (api.geraadpleegd)
+GET {{baseUrl}}/v1/process-link?processDefinitionId={{processDefinitionId}}&activityId=start-event
+Authorization: Bearer {{adminToken}}
+
+> {%
+    client.global.set("startProcessLinkId", response.body[0].id);
+%}
+
+### Submit the start form (formulier.ingediend)
+POST {{baseUrl}}/v1/process-link/{{startProcessLinkId}}/form/submission?documentDefinitionName={{caseDefinition}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Audit HTTP request {{$timestamp}}"
+}
+
+> {%
+    client.test("case started", () => client.assert(response.status === 200, "status " + response.status));
+    client.global.set("documentId", response.body.documentId);
+    console.log("documentId:", response.body.documentId);
+%}
+
+### Process instance of the new case, via the global task list (taaklijst.bekeken)
+POST {{baseUrl}}/v3/task?page=0&size=100&filter=ALL
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{}
+
+> {%
+    const documentId = client.global.get("documentId");
+    const task = response.body.content.find(t => t.businessKey === documentId);
+    client.global.set("processInstanceId", task.processInstanceId);
+    console.log("processInstanceId:", task.processInstanceId);
+%}
+
+### User ids of admin and developer, for the assignments (api.geraadpleegd)
+GET {{baseUrl}}/v1/document/{{documentId}}/candidate-user
+Authorization: Bearer {{adminToken}}
+
+> {%
+    const find = name => response.body.find(u => u.username === name || u.email === name + "@example.com");
+    client.global.set("adminUserId", find("admin").id);
+    client.global.set("developerUserId", find("developer").id);
+%}

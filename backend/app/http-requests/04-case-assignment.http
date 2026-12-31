@@ -1,0 +1,44 @@
+# Case assignment.
+# Needs: 01-start-case.http.
+# Fires: dossier.toewijzing.gewijzigd, dossier.geopend / tab.geopend with toegewezen_aan.
+
+### Token: admin
+POST {{keycloakUrl}}/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id={{clientId}}&username=admin&password=admin
+
+> {%
+    client.global.set("adminToken", response.body.access_token);
+%}
+
+### Assign the case to a colleague, developer (dossier.toewijzing.gewijzigd)
+POST {{baseUrl}}/v1/document/{{documentId}}/assign
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "assigneeId": "{{developerUserId}}"
+}
+
+### Admin opens the colleague's case: toegewezen_aan = developer (dossier.geopend)
+GET {{baseUrl}}/v1/document/{{documentId}}/tab
+Authorization: Bearer {{adminToken}}
+
+### Admin opens a tab of the colleague's case: toegewezen_aan = developer (tab.geopend)
+GET {{baseUrl}}/v1/document/{{documentId}}/widget-tab/summary
+Authorization: Bearer {{adminToken}}
+
+### Batch assignment to admin: documenten + aantal (dossier.toewijzing.gewijzigd)
+POST {{baseUrl}}/v1/document/assign
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "documentIds": ["{{documentId}}"],
+  "assigneeId": "{{adminUserId}}"
+}
+
+### Unassign the case: toewijzing.naar = null (dossier.toewijzing.gewijzigd)
+POST {{baseUrl}}/v1/document/{{documentId}}/unassign
+Authorization: Bearer {{adminToken}}

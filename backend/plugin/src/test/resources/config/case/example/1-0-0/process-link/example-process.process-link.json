@@ -1,0 +1,20 @@
+[
+    {
+        "activityId": "start-event",
+        "activityType": "bpmn:StartEvent:start",
+        "processLinkType": "form",
+        "formDefinitionName": "start-form-example"
+    },
+    {
+        "activityId": "beoordelen-aanvraag",
+        "activityType": "bpmn:UserTask:create",
+        "processLinkType": "form",
+        "formDefinitionName": "beoordelen-aanvraag"
+    },
+    {
+        "activityId": "controleren-besluit",
+        "activityType": "bpmn:UserTask:create",
+        "processLinkType": "form",
+        "formDefinitionName": "controleren-besluit"
+    }
+]

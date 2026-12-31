@@ -1,0 +1,21 @@
+{
+  "name": "audit-plugin-e2e",
+  "private": true,
+  "description": "End-to-end test: work a case in the GZAC frontend and check the audit events that reach the audit log viewer",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "install:browsers": "playwright install chromium",
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1",
+    "typescript": "^5.6.0"
+  }
+}

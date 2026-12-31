@@ -4,8 +4,8 @@
         "widgets": [
             {
                 "type": "fields",
-                "key": "process-variable-result",
-                "title": "Sample Plugin Result",
+                "key": "case-fields",
+                "title": "Example case",
                 "width": 2,
                 "highContrast": true,
                 "properties": {
@@ -21,18 +21,9 @@
                                 }
                             },
                             {
-                                "key": "message",
-                                "title": "Message",
-                                "value": "doc:/message",
-                                "displayProperties": {
-                                    "type": "text",
-                                    "hideWhenEmpty": false
-                                }
-                            },
-                            {
-                                "key": "apiResult",
-                                "title": "API Result",
-                                "value": "doc:/apiResult",
+                                "key": "status",
+                                "title": "Status",
+                                "value": "doc:/status",
                                 "displayProperties": {
                                     "type": "text",
                                     "hideWhenEmpty": false

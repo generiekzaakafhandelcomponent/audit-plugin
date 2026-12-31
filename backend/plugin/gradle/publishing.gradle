@@ -23,8 +23,8 @@ pluginManager.withPlugin("maven-publish") {
                 version = pluginProperties.pluginVersion
 
                 pom {
-                    name = "Sample plugin module"
-                    description = "A module containing a sample plugin"
+                    name = "Audit plugin module"
+                    description = "Valtimo plugin that sends one audit event per HTTP request through the Valtimo outbox"
                     developers {
                         developer {
                             id = "team-valtimo"
