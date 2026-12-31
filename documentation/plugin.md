@@ -1,56 +1,60 @@
 # Audit plugin
 
-The Audit plugin records what users do in GZAC. Every time a user opens a case, completes a task, changes an
-assignment or inspects a case, an audit event is written. The events go to the audit log, where an auditor can look
-them up.
+De Audit plugin legt vast wat gebruikers in GZAC doen. Elke keer dat een gebruiker een dossier opent, een taak
+afrondt, een toewijzing wijzigt of een dossier inspecteert, wordt er een audit-event geschreven. De events gaan naar
+het auditlog, waar een auditor ze kan opzoeken.
 
-## Turning the plugin on
+## De plugin aanzetten
 
-1. Log in as an administrator.
-2. Go to **Admin → Plugins** and click **Add configuration**.
-3. Choose **Audit**.
-4. Enter a configuration name, e.g. `Audit`.
-5. Make sure **Active** is set to **On** and click **Save**.
+1. Log in als beheerder.
+2. Ga naar **Admin → Plugins** en klik op **Add configuration**.
+3. Kies **Audit**.
+4. Vul een naam voor de configuratie in, bijvoorbeeld `Audit`.
+5. Zorg dat **Active** op **On** staat en klik op **Save**.
 
-There can be only one Audit configuration. To stop recording, set **Active** to **Off** and save. Changes take effect
-within 30 seconds.
+Er kan maar één Audit-configuratie zijn. Zet **Active** op **Off** en sla op om het vastleggen te stoppen.
+Wijzigingen worden binnen 30 seconden actief.
 
-The configuration form lists a few environment variables. These are set by whoever hosts GZAC, not in the UI. If
-they are missing, events are recorded but never reach the audit log: ask your administrator to check them.
+Het configuratieformulier noemt een paar omgevingsvariabelen. Die worden ingesteld door wie GZAC host, niet in de
+UI. Als ze ontbreken, worden events wel vastgelegd maar komen ze nooit in het auditlog aan: vraag je beheerder ze na
+te kijken.
 
-## What is recorded
+## Wat wordt vastgelegd
 
-| Event | When |
+| Event | Wanneer |
 |---|---|
-| `zaaklijst.bekeken` | A user opens or searches a case list |
-| `taaklijst.bekeken` | A user opens or searches a task list |
-| `dossier.geopend` | A user opens a case |
-| `tab.geopend` | A user opens a tab of a case (widget tab, form tab, documents, notes, audit, timers, ...) |
-| `document.geopend` | A user previews or downloads a document of a case |
-| `taak.geopend` | A user opens a task |
-| `taak.afgerond` | A user completes a task; for choice fields the chosen option is recorded, e.g. "Afwijzen" |
-| `formulier.ingediend` | A user submits a start form |
-| `dossier.toewijzing.gewijzigd` | A case is assigned to someone else, or unassigned |
-| `taak.toewijzing.gewijzigd` | A task is assigned to someone else, or unassigned |
-| `notitie.toegevoegd` | A user adds a note to a case |
-| `inspectie.geopend`, `inspectie.tab.geopend` | An administrator opens case inspection, or one of its tabs |
-| `inspectie.onderdeel.bekeken` | An administrator looks at a building block, process or ZGW section in case inspection |
-| `inspectie.logs.gezocht` | An administrator searches the logs of a case in case inspection |
-| `inspectie.document.gewijzigd` | An administrator edits a case document in case inspection |
-| `inspectie.variabele.toegevoegd`, `.gewijzigd`, `.verwijderd` | An administrator adds, changes or removes a process variable in case inspection |
-| `applicatielog.gezocht` | An administrator searches the application logs on the **Logging** screen |
-| `api.geraadpleegd`, `api.gewijzigd` | Anything else a user views or changes |
+| `zaaklijst.bekeken` | Een gebruiker opent of doorzoekt een dossierlijst |
+| `taaklijst.bekeken` | Een gebruiker opent of doorzoekt een takenlijst |
+| `dossier.geopend` | Een gebruiker opent een dossier |
+| `tab.geopend` | Een gebruiker opent een tabblad van een dossier (widget-tab, formulier-tab, documenten, notities, audit, timers, ...) |
+| `document.geopend` | Een gebruiker bekijkt of downloadt een document van een dossier |
+| `taak.geopend` | Een gebruiker opent een taak |
+| `taak.afgerond` | Een gebruiker rondt een taak af; bij keuzevelden wordt de gekozen optie vastgelegd, bijvoorbeeld "Afwijzen" |
+| `formulier.ingediend` | Een gebruiker dient een startformulier in |
+| `dossier.toewijzing.gewijzigd` | Een dossier wordt aan iemand anders toegewezen, of de toewijzing wordt opgeheven |
+| `taak.toewijzing.gewijzigd` | Een taak wordt aan iemand anders toegewezen, of de toewijzing wordt opgeheven |
+| `notitie.toegevoegd` | Een gebruiker voegt een notitie toe aan een dossier |
+| `inspectie.geopend`, `inspectie.tab.geopend` | Een beheerder opent dossierinspectie, of een van de tabbladen daarvan |
+| `inspectie.onderdeel.bekeken` | Een beheerder bekijkt een bouwblok, proces of ZGW-onderdeel in dossierinspectie |
+| `inspectie.logs.gezocht` | Een beheerder doorzoekt de logs van een dossier in dossierinspectie |
+| `inspectie.document.gewijzigd` | Een beheerder wijzigt een dossierdocument in dossierinspectie |
+| `inspectie.variabele.toegevoegd`, `.gewijzigd`, `.verwijderd` | Een beheerder voegt een procesvariabele toe, wijzigt of verwijdert die in dossierinspectie |
+| `applicatielog.gezocht` | Een beheerder doorzoekt de applicatielogs op het scherm **Logging** |
+| `api.geraadpleegd`, `api.gewijzigd` | Al het andere dat een gebruiker bekijkt of wijzigt |
 
-Each event records who did it, when, on which case, and whether it succeeded, was denied (no permission) or failed.
+Bij elk event wordt vastgelegd wie het deed, wanneer, bij welk dossier, en of het gelukt is, geweigerd werd (geen
+rechten) of mislukt is.
 
-### What is not recorded
+### Wat niet wordt vastgelegd
 
-- Searches and form values are not stored as typed: free text is replaced with `***`, and only fixed options of
-  choice fields are kept. Document edits record which fields changed, not their content.
-- Failed logins: those happen in Keycloak, before GZAC.
-- Opening a custom tab, or opening a form task from the case page: GZAC makes no request for these.
+- Zoekopdrachten en formulierwaarden worden niet opgeslagen zoals ze zijn ingevoerd: vrije tekst wordt vervangen door
+  `***`, en alleen vaste opties van keuzevelden blijven bewaard. Bij wijzigingen van documenten wordt vastgelegd welke
+  velden zijn gewijzigd, niet de inhoud.
+- Mislukte logins: die vinden plaats in Keycloak, vóór GZAC.
+- Het openen van een custom tab, of het openen van een formuliertaak vanaf de dossierpagina: GZAC doet hiervoor geen
+  request.
 
-### Duplicates
+### Dubbele events
 
-- Opening a task from the global task list records `taak.geopend` twice.
-- Paging or refreshing a tab records `tab.geopend` again.
+- Een taak openen vanuit de algemene takenlijst legt `taak.geopend` twee keer vast.
+- Bladeren in of verversen van een tabblad legt `tab.geopend` opnieuw vast.

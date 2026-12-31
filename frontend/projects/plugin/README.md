@@ -1,1 +1,1 @@
-Frontend of the Audit plugin. See [the user guide](../../../documentation/plugin.md).
+Frontend van de Audit plugin. Zie [de gebruikershandleiding](../../../documentation/plugin.md).

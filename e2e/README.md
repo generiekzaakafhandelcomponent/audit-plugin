@@ -1,99 +1,101 @@
 # End-to-end test: GZAC → audit plugin → audit log viewer
 
-A Playwright suite that works a case in the GZAC frontend and then checks the audit events that end up in the
-audit log viewer.
+Een Playwright-suite die een dossier behandelt in de GZAC-frontend en daarna de audit-events controleert die in de
+audit log viewer terechtkomen.
 
-The events take this path: audit plugin → outbox (RabbitMQ `valtimo-audit`) → Redpanda Connect bridge → OTel
-collector → viewer. The suite reads the viewer's database and also checks the viewer UI.
+De events volgen dit pad: audit plugin → outbox (RabbitMQ `valtimo-audit`) → Redpanda Connect-bridge → OTel
+collector → viewer. De suite leest de database van de viewer en controleert ook de UI van de viewer.
 
-## What it does
+## Wat de suite doet
 
-`tests/case-audit-events.spec.ts` runs these tests in order:
+`tests/case-audit-events.spec.ts` voert deze tests op volgorde uit:
 
-1. **Work a case in the GZAC frontend** (as `admin`):
-   - start an `example` case with the start form;
-   - open the Gegevens and Notes tabs;
-   - add a note that contains a BSN;
-   - assign the case to `developer`;
-   - reopen the case and open the Audit tab;
-   - pick up the task "Beoordelen aanvraag" from the task list ("Alle taken"), assign it to yourself and complete it.
-2. **The viewer has the expected events with their values.** Each step must produce its event with the right values:
+1. **Een dossier behandelen in de GZAC-frontend** (als `admin`):
+   - start een `example`-dossier met het startformulier;
+   - open de tabbladen Gegevens en Notes;
+   - voeg een notitie toe met een BSN erin;
+   - wijs het dossier toe aan `developer`;
+   - open het dossier opnieuw en open het tabblad Audit;
+   - pak de taak "Beoordelen aanvraag" op uit de takenlijst ("Alle taken"), wijs die aan jezelf toe en rond hem af.
+2. **De viewer heeft de verwachte events met hun waarden.** Elke stap moet zijn event opleveren met de juiste waarden:
    `zaaklijst.bekeken`, `formulier.ingediend`, `dossier.geopend`, `tab.geopend`, `notitie.toegevoegd`,
-   `dossier.toewijzing.gewijzigd`, `taaklijst.bekeken`, `taak.geopend`, `taak.toewijzing.gewijzigd` and
-   `taak.afgerond`. The checks include:
-   - `object`, `task`, `formulier` and `uitkomst`;
+   `dossier.toewijzing.gewijzigd`, `taaklijst.bekeken`, `taak.geopend`, `taak.toewijzing.gewijzigd` en
+   `taak.afgerond`. De controles omvatten:
+   - `object`, `task`, `formulier` en `uitkomst`;
    - `toewijzing` (`van`/`naar`);
-   - `toegewezen_aan` on a case that belongs to someone else;
-   - roles, client IP and user agent.
-3. **Every event has the Auditlog-event fields.** Each stored event is checked against the field spec in
-   `support/contract.ts`, which is taken from the Auditlog-event document:
-   - the required base fields;
-   - the per-action context fields;
-   - `object` when the action has one;
-   - the allowed `result` values.
+   - `toegewezen_aan` bij een dossier dat van iemand anders is;
+   - rollen, IP-adres van de client en user agent.
+3. **Elk event heeft de velden uit Auditlog-event.** Elk opgeslagen event wordt gecontroleerd tegen de veldspecificatie
+   in `support/contract.ts`, die is overgenomen uit het document Auditlog-event:
+   - de verplichte basisvelden;
+   - de contextvelden per actie;
+   - `object` als de actie er een heeft;
+   - de toegestane waarden van `result`.
 
-   Deviations listed in `KNOWN_DEVIATIONS` are deliberate or known. They are printed and attached to the report.
-   Any other deviation fails the test.
-4. **No free text and no rejected records.** The task explanation, the note text and the BSN must not appear in any
-   event, and the viewer must not have rejected any record.
-5. **An auditor sees the case in the viewer.** The test logs in as `auditor`, filters on the case, checks the rows
-   and opens one.
+   Afwijkingen in `KNOWN_DEVIATIONS` zijn bewust of bekend. Ze worden geprint en aan het rapport toegevoegd. Elke
+   andere afwijking laat de test falen.
+4. **Geen vrije tekst en geen afgewezen records.** De toelichting bij de taak, de tekst van de notitie en het BSN mogen
+   in geen enkel event voorkomen, en de viewer mag geen record hebben afgewezen.
+5. **Een auditor ziet het dossier in de viewer.** De test logt in als `auditor`, filtert op het dossier, controleert de
+   rijen en opent er een.
 
-Every UI action waits for its API call and fails on an HTTP error. A failure therefore points at the step that broke,
-not at a missing event later on.
+Elke UI-actie wacht op zijn API-call en faalt bij een HTTP-fout. Een fout wijst daardoor naar de stap die misging, niet
+naar een ontbrekend event verderop.
 
-## Prerequisites
+## Vereisten
 
-Start these from the repository root:
+Start deze vanuit de root van de repository:
 
 ```bash
-# docker stack plus the audit log viewer, bridge and collector (profile audit-viewer)
+# docker-stack plus de audit log viewer, bridge en collector (profiel audit-viewer)
 (cd backend/app && docker compose -p gzac-docker-compose --profile audit-viewer up -d)
 
-# backend with the outbox, so events go to RabbitMQ (bootRun also runs composeUp for the base stack)
+# backend met de outbox, zodat events naar RabbitMQ gaan (bootRun voert ook composeUp uit voor de basisstack)
 SPRING_PROFILES_ACTIVE=dev,outbox ./gradlew :backend:app:bootRun
 
 # frontend
 cd frontend && npm start
 ```
 
-The global setup checks that the frontend, the backend, the viewer, the viewer database and the bridge (a consumer on
-the `valtimo-audit` queue) are up. If something is missing, it says what. The setup also makes sure the audit plugin
-configuration exists and is active.
+De global setup controleert of de frontend, de backend, de viewer, de database van de viewer en de bridge (een
+consumer op de queue `valtimo-audit`) draaien. Als er iets ontbreekt, meldt hij wat. De setup zorgt er ook voor dat de
+configuratie van de audit plugin bestaat en actief is.
 
-## Running
+## Uitvoeren
 
-Use Node 22 or newer.
+Gebruik Node 22 of nieuwer.
 
 ```bash
 cd e2e
 npm install
-npm run install:browsers   # once: Playwright's Chromium
-npm test                   # or: npm run test:headed
-npm run report             # HTML report, with a trace and screenshot of failures
+npm run install:browsers   # eenmalig: Chromium van Playwright
+npm test                   # of: npm run test:headed
+npm run report             # HTML-rapport, met een trace en screenshot van fouten
 ```
 
-The defaults point at the local setup: GZAC on `:4200`/`:8080`, Keycloak on `:8081`, the viewer on `:8097` and its
-database on `:54330`. Each default can be overridden with an environment variable; see `support/config.ts`.
+De standaardwaarden wijzen naar de lokale setup: GZAC op `:4200`/`:8080`, Keycloak op `:8081`, de viewer op `:8097` en
+de database daarvan op `:54330`. Elke standaardwaarde is te overschrijven met een omgevingsvariabele; zie
+`support/config.ts`.
 
-The suite starts a new case on every run and only reads events from after the start of the run, so it can run
-repeatedly against the same stack.
+De suite start bij elke run een nieuw dossier en leest alleen events van na de start van de run, dus hij kan
+herhaaldelijk tegen dezelfde stack draaien.
 
-## Layout
+## Opbouw
 
-| File                       | What                                                                   |
-|----------------------------|------------------------------------------------------------------------|
-| `global-setup.ts`          | Checks the stack is up; activates the audit plugin configuration       |
-| `support/gzac.ts`          | GZAC page actions; each one waits for its API response                 |
-| `support/api.ts`           | Keycloak token, REST calls, plugin configuration, finding the task     |
-| `support/viewer.ts`        | Reads the viewer database; opens the viewer as a user                  |
-| `support/contract.ts`      | Field spec from the Auditlog-event document, plus `KNOWN_DEVIATIONS`   |
-| `support/config.ts`        | URLs and users                                                         |
+| Bestand                    | Wat                                                                            |
+|----------------------------|--------------------------------------------------------------------------------|
+| `global-setup.ts`          | Controleert of de stack draait; activeert de configuratie van de audit plugin  |
+| `support/gzac.ts`          | Pagina-acties in GZAC; elke actie wacht op zijn API-response                   |
+| `support/api.ts`           | Keycloak-token, REST-calls, pluginconfiguratie, de taak vinden                 |
+| `support/viewer.ts`        | Leest de database van de viewer; opent de viewer als gebruiker                 |
+| `support/contract.ts`      | Veldspecificatie uit het document Auditlog-event, plus `KNOWN_DEVIATIONS`      |
+| `support/config.ts`        | URL's en gebruikers                                                            |
 
-## Notes on the Valtimo frontend
+## Opmerkingen over de Valtimo-frontend
 
-- Assigning a case also assigns its open task to that user. The task therefore isn't in "Niet toegewezen taken", and
-  its assignment goes from the case assignee to you.
-- The task list has no case column. The test finds the task's row from the list response the table rendered.
-- The assignment control's confirm button reads "Bevestigen" for a first assignment and "Bijwerken" when someone is
-  already assigned.
+- Een dossier toewijzen wijst ook de openstaande taak toe aan die gebruiker. De taak staat daardoor niet in "Niet
+  toegewezen taken", en de toewijzing gaat van de behandelaar van het dossier naar jou.
+- De takenlijst heeft geen dossierkolom. De test vindt de rij van de taak via de list-response die de tabel heeft
+  getoond.
+- De bevestigknop van de toewijzing heet "Bevestigen" bij een eerste toewijzing en "Bijwerken" als er al iemand is
+  toegewezen.
