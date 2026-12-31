@@ -10,4 +10,4 @@ inspection, ...) as audit events.
 
 ## Contact
 
--- naam contactpersoon (bedrijfsnaam)
+- Klaas Schuijtemaker (Ritense)
